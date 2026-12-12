@@ -1,3 +1,5 @@
+import csv
+import pytest
 from selenium import webdriver
 from selenium.webdriver.common.by import By
 from selenium.webdriver.support.ui import WebDriverWait
@@ -23,6 +25,28 @@ def test_login_exitoso():
 
         titulo = driver.find_element(By.CLASS_NAME, "title")
         assert titulo.text == "Products"
+
+    finally:
+        driver.quit()
+
+#lee los datos de prueba desde el archivo CSV
+def leer_datos():
+    with open("data/login_invalido.csv", newline="", encoding="utf-8") as archivo:
+        return list(csv.DictReader(archivo))
+
+#escenario negativo: se repite una vez por cada fila del CSV
+@pytest.mark.parametrize("datos", leer_datos())
+def test_login_invalido(datos):
+    driver = webdriver.Chrome()
+    driver.maximize_window()
+
+    try:
+        pagina_login = LoginPage(driver)
+        pagina_login.abrir()
+        pagina_login.login(datos["usuario"], datos["password"])
+
+        #valida que muestre el error esperado
+        assert datos["mensaje"] in pagina_login.obtener_error()
 
     finally:
         driver.quit()
